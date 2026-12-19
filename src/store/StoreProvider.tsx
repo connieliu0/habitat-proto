@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { apps } from '@/data/apps'
 import * as mock from '@/data/mock'
 import { StoreContext } from './store'
 
@@ -8,7 +9,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     orgs: useState(mock.orgs),
     currentOrgId: useState(mock.orgs[0].id),
     connectors: useState(mock.connectors),
-    accessConfigs: useState(mock.accessConfigs),
+    apps: useState(apps),
+    agentIdentities: useState(mock.agentIdentities),
     members: useState(mock.members),
   }
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>

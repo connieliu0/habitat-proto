@@ -9,7 +9,8 @@ import { OrgSwitcher } from './OrgSwitcher'
 const nav = [
   { to: '/', label: 'Home' },
   { to: '/connect', label: 'Connect' },
-  { to: '/configure', label: 'Configure' },
+  { to: '/access', label: 'Access & identities' },
+  { to: '/developers', label: 'Developer API' },
   { to: '/members', label: 'Members' },
 ]
 
@@ -44,7 +45,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-svh md:flex">
-      <aside className="sticky top-0 hidden h-svh w-36 shrink-0 overflow-y-auto border-r bg-sidebar md:block">
+      <aside className="sticky top-0 hidden h-svh w-44 shrink-0 overflow-y-auto border-r bg-sidebar md:block">
         <SidebarContent />
       </aside>
 
