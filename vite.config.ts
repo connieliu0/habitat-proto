@@ -6,7 +6,9 @@ import { defineConfig } from 'vite'
 
 const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'src')
 
-export default defineConfig({
+// GitHub Pages serves the site from /<repo>/, so built asset URLs need that prefix.
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/habitat-proto/' : '/',
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': src } },
-})
+}))
