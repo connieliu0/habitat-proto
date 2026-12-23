@@ -1,5 +1,5 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
-import type { AgentIdentity, Connector, HabitatApp, Member, Org } from '@/data/types'
+import type { AgentScope, Connector, HabitatApp, Member, Org } from '@/data/types'
 
 type State<T> = [T, Dispatch<SetStateAction<T>>]
 
@@ -8,7 +8,7 @@ export type Store = {
   currentOrgId: State<string>
   connectors: State<Connector[]>
   apps: State<HabitatApp[]>
-  agentIdentities: State<AgentIdentity[]>
+  agentScopes: State<AgentScope[]>
   members: State<Member[]>
 }
 

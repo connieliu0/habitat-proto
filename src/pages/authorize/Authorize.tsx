@@ -71,7 +71,7 @@ function ConsentRequest({ app }: { app: HabitatApp }) {
     setApps((all) =>
       all.map((a) =>
         a.id === app.id
-          ? { ...a, authorizations: [...a.authorizations.filter((x) => x.memberId !== member.id), { memberId: member.id, restrictedIds: allowed }] }
+          ? { ...a, userIds: a.userIds.includes(member.id) ? a.userIds : [...a.userIds, member.id] }
           : a,
       ),
     )

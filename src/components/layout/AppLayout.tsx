@@ -9,7 +9,8 @@ import { OrgSwitcher } from './OrgSwitcher'
 const nav = [
   { to: '/', label: 'Home' },
   { to: '/connect', label: 'Connect' },
-  { to: '/access', label: 'Access & identities' },
+  { to: '/access', label: 'Access & scopes' },
+  { to: '/audit', label: 'Audit log' },
   { to: '/developers', label: 'Developer API' },
   { to: '/members', label: 'Members' },
 ]
@@ -67,7 +68,10 @@ export function AppLayout() {
       </div>
 
       <main className="min-w-0 flex-1 px-5 py-6 lg:px-8">
-        <Outlet />
+        {/* Every page but Home sits in a narrow centered column. */}
+        <div className={cn(pathname !== '/' && 'mx-auto w-full max-w-[611px]')}>
+          <Outlet />
+        </div>
       </main>
     </div>
   )

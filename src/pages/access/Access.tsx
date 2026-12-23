@@ -1,33 +1,20 @@
-import { useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
+import { AgentAccessDialog, type AccessTarget } from '@/components/AgentAccessDialog'
 import { PageHeader } from '@/components/PageHeader'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AgentIdentities } from './AgentIdentities'
-import { AuditLog } from './AuditLog'
-
-const tabs = [
-  { value: 'agents', label: 'Agent identities', Content: AgentIdentities },
-  { value: 'audit', label: 'Audit log', Content: AuditLog },
-]
+import { Button } from '@/components/ui/button'
+import { AgentScopes } from './AgentScopes'
 
 export function Access() {
-  const [params, setParams] = useSearchParams()
-  const tab = tabs.find((t) => t.value === params.get('tab'))?.value ?? 'agents'
+  const [target, setTarget] = useState<AccessTarget | null>(null)
 
   return (
     <>
-      <PageHeader title="Access & identities" description="Decide what data agents can reach, and see what they did with it." />
-      <Tabs value={tab} onValueChange={(value) => setParams({ tab: value }, { replace: true })}>
-        <TabsList className="mb-4">
-          {tabs.map((t) => (
-            <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
-          ))}
-        </TabsList>
-        {tabs.map(({ value, Content }) => (
-          <TabsContent key={value} value={value}>
-            <Content />
-          </TabsContent>
-        ))}
-      </Tabs>
+      <PageHeader
+        title="Access & scopes"
+        action={<Button onClick={() => setTarget({})}>Create agent scope</Button>}
+      />
+      <AgentScopes />
+      <AgentAccessDialog target={target} onClose={() => setTarget(null)} />
     </>
   )
 }

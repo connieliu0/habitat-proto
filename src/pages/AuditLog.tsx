@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { DataTable, type Column } from '@/components/DataTable'
+import { PageHeader } from '@/components/PageHeader'
 import { SectionLabel } from '@/components/SectionLabel'
 import { StatusBadge } from '@/components/StatusBadge'
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
@@ -15,7 +16,7 @@ const chartConfig = {
 } satisfies ChartConfig
 
 export function AuditLog() {
-  const { agentIdentities: [agents] } = useStore()
+  const { agentScopes: [agents] } = useStore()
   const [type, setType] = useState('all')
   const [agentId, setAgentId] = useState('all')
   const rows = auditLog.filter((e) => (type === 'all' || e.type === type) && (agentId === 'all' || e.agentId === agentId))
@@ -31,6 +32,7 @@ export function AuditLog() {
 
   return (
     <>
+      <PageHeader title="Audit log" description="See what agents did with the data they can reach." />
       <SectionLabel>Past 7 days</SectionLabel>
       <ChartContainer config={chartConfig} className="mb-8 aspect-auto h-52 w-full">
         <BarChart data={dailyActivity}>

@@ -13,11 +13,14 @@ export function DataTable<T extends { id: string }>({
   rows,
   empty = 'Nothing here yet.',
   className,
+  onRowClick,
 }: {
   columns: Column<T>[]
   rows: T[]
   empty?: string
   className?: string
+  /** Makes each row clickable. Links, buttons and menus inside a row keep their own behavior. */
+  onRowClick?: (row: T) => void
 }) {
   return (
     <div className={cn('overflow-hidden rounded-lg border', className)}>
@@ -33,7 +36,17 @@ export function DataTable<T extends { id: string }>({
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
-            <TableRow key={row.id}>
+            <TableRow
+              key={row.id}
+              className={onRowClick ? 'cursor-pointer' : undefined}
+              onClick={
+                onRowClick
+                  ? (e) => {
+                      if (!(e.target as HTMLElement).closest('a, button, [role="menuitem"]')) onRowClick(row)
+                    }
+                  : undefined
+              }
+            >
               {columns.map((column, i) => (
                 <TableCell key={i} className={cn('h-[35px] px-3 py-2', column.className)}>
                   {column.cell(row)}

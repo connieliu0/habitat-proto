@@ -4,16 +4,22 @@ export type Org = { id: string; name: string; description: string }
 
 export type AuthStatus = 'authorized' | 'unauthorized'
 
-/** Access to one type of record in one location of a source. `write` includes read. */
-export type SourceGrant = { sourceId: string; sourceName: string; location: string; type: string; permission: Permission }
+/**
+ * Access within a source. `write` includes read.
+ * A grant made by type names `type`: that kind of record, everywhere in the source.
+ * A custom grant names `item` instead: a channel, folder or page path like "Q4 Planning / Budgets",
+ * or '*' for the whole source, including what's added later.
+ */
+export type SourceGrant = { sourceId: string; sourceName: string; type?: string; item?: string; permission: Permission }
 
-export type AgentIdentity = {
+export type AgentScope = {
   id: string
   name: string
   description: string
   application: string
   grants: SourceGrant[]
-  expires?: string
+  /** When the agent can call each tool, keyed `sourceId:toolName`. Left out on scopes made before tools existed. */
+  tools?: Record<string, ToolPolicy>
   userIds: string[]
   status: AuthStatus
   created: string
@@ -41,6 +47,8 @@ export type Connector = {
   enabled: boolean
   steps: SetupStep[]
   recommended?: boolean
+  /** Crawl sources only. */
+  crawl?: { domain: string; schedule: string; pages?: number; lastCrawl?: string; paths?: string }
 }
 
 export type ApiKey = { id: string; name: string; prefix: string; created: string; lastUsed: string }
@@ -58,6 +66,8 @@ export type Member = {
 }
 
 export type Permission = 'read' | 'write'
+/** As in Claude's connector settings: always allow, needs approval each time, or never allow. */
+export type ToolPolicy = 'allow' | 'ask' | 'block'
 /** `sourceId` picks the logo in ConnectorIcon. */
 export type ScopeGroup = {
   sourceId: string
@@ -65,7 +75,7 @@ export type ScopeGroup = {
   items: { label: string; permission: Permission }[]
   lastSync?: string
 }
-/** Access the member has to opt into separately. */
+/** Sensitive access, called out for the admin before approving. */
 export type RestrictedScope = {
   id: string
   sourceId: string
@@ -85,6 +95,6 @@ export type HabitatApp = {
   restricted: RestrictedScope[]
   client: { id: string; homepage: string; redirectUris: string[]; version: string }
   approval: AppApproval
-  /** Members who approved the app, and which restricted scopes each one opted into. */
-  authorizations: { memberId: string; restrictedIds: string[] }[]
+  /** Members an admin gave the app to, as with agent scopes. */
+  userIds: string[]
 }

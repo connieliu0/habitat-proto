@@ -23,12 +23,12 @@ export default defineApp({
   name: 'Customer 360',
   redirectUris: ['https://c360.acme.example/oauth/callback'],
   scopes: [
-    { source: 'salesforce', data: 'accounts', permission: 'read' },
-    { source: 'habitat', data: 'summaries', permission: 'write' },
+    { source: 'gdrive', data: 'docs', permission: 'read' },
+    { source: 'notion', data: 'pages', permission: 'write' },
   ],
-  // Members opt into these separately.
+  // Flagged to the admin before approval.
   restricted: [
-    { source: 'workday', data: 'compensation', permission: 'read' },
+    { source: 'gdrive', data: 'finance', permission: 'read' },
   ],
 })`
 
@@ -50,8 +50,8 @@ const steps: { title: string; body: ReactNode }[] = [
     body: <>Deploying sends the scopes to an admin, who approves or rejects them under <Link to="/connect?tab=apps" className={linkClass}>Connect</Link>.</>,
   },
   {
-    title: 'Send members to the consent screen',
-    body: <>Each member approves the request before your app can use their data. <Link to="/authorize?app=customer-360" className={linkClass}>See the Customer 360 prompt</Link>.</>,
+    title: 'Get assigned to members',
+    body: <>Once approved, an admin picks which members can use your app, the same way they do for agents. <Link to="/connect/apps/customer-360" className={linkClass}>See Customer 360</Link>.</>,
   },
 ]
 

@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronDown, Copy, Lock } from 'lucide-react'
+import { ArrowRight, Check, Copy, Lock } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AgentAccessDialog } from '@/components/AgentAccessDialog'
@@ -7,12 +7,11 @@ import { DataTable, type Column } from '@/components/DataTable'
 import { PageHeader } from '@/components/PageHeader'
 import { StatCard } from '@/components/StatCard'
 import { Button } from '@/components/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
-  agentIdentities as seedAgents,
+  agentScopes as seedAgents,
   auditLog,
   buildPrompts,
   members as seedMembers,
@@ -120,8 +119,7 @@ function PromptCard({ title, prompt }: { title: string; prompt: string }) {
 
   return (
     <div className="flex flex-col rounded-lg border p-4">
-      <p className="font-medium">{title}</p>
-      <p className="mt-1 mb-3 flex-1 text-muted-foreground">{prompt}</p>
+      <p className="mb-3 font-medium">{title}</p>
       <Button variant="outline" size="sm" className="self-start" onClick={copy}>
         {copied ? <Check /> : <Copy />}
         {copied ? 'Copied' : 'Copy prompt'}
@@ -130,67 +128,41 @@ function PromptCard({ title, prompt }: { title: string; prompt: string }) {
   )
 }
 
+// The onboarding demo starts with every suggested source unconnected, even though the
+// seed store has them enabled. Kept at module level so it survives view switches.
+const onboardingConnected = new Set<string>()
+
 function GettingStarted() {
-  const { connectors: [connectors, setConnectors], agentIdentities: [agents], members: [members] } = useStore()
-  const [accessSource, setAccessSource] = useState<string | null>(null)
+  const { connectors: [connectors, setConnectors], agentScopes: [agents], members: [members] } = useStore()
+  const [accessOpen, setAccessOpen] = useState(false)
   const recommended = connectors.filter((c) => c.recommended)
+  const [, rerender] = useState(0)
+  const isConnected = (c: (typeof connectors)[number]) => onboardingConnected.has(c.id) && connectorStatus(c) === 'connected'
 
   function connect(id: string) {
+    onboardingConnected.add(id)
+    rerender((n) => n + 1)
     setConnectors((all) =>
       all.map((c) => (c.id === id ? { ...c, enabled: true, steps: c.steps.map((step) => ({ ...step, done: true })) } : c)),
     )
   }
 
   // A step is done once the store has moved past its seed data.
+  const connectDone = recommended.every(isConnected)
+  // One connected source is enough to unlock the remaining steps.
+  const unlocked = recommended.some(isConnected)
   const steps: { title: string; done: boolean; body: ReactNode }[] = [
     {
-      title: 'Connect your MCPs',
-      done: recommended.every((c) => connectorStatus(c) === 'connected'),
-      body: (
-        <div className="grid gap-4 lg:grid-cols-3">
-          {recommended.map((c) => (
-            <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border p-4">
-              <div className="min-w-0">
-                <p className="font-medium">{c.name}</p>
-                <p className="text-muted-foreground">{c.description}</p>
-              </div>
-              {connectorStatus(c) === 'connected' ? (
-                <span className="flex items-center gap-1.5 text-muted-foreground">
-                  <Check className="size-4" />
-                  Connected
-                </span>
-              ) : (
-                <Button variant="outline" size="sm" onClick={() => connect(c.id)}>Connect</Button>
-              )}
-            </div>
-          ))}
-        </div>
-      ),
-    },
-    {
-      title: 'Set up agent identity',
+      title: 'Set up agent scope',
       done: agents.length > seedAgents.length,
       body: (
         <>
-          <p className="mb-3 text-muted-foreground">Pick a source to choose what your agent can read or write.</p>
-          <div className="grid gap-4 lg:grid-cols-3">
-            {recommended.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className="group/card flex items-center gap-3 rounded-lg border p-4 text-left hover:bg-sidebar"
-                onClick={() => setAccessSource(c.id)}
-              >
-                <ConnectorIcon id={c.id} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{c.name}</span>
-                  <span className="block text-muted-foreground">{c.description}</span>
-                </span>
-                <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5" />
-              </button>
-            ))}
-          </div>
-          <AgentAccessDialog target={accessSource ? { sourceId: accessSource } : null} onClose={() => setAccessSource(null)} />
+          <p className="mb-3 text-muted-foreground">Choose what your agent can read or write across your connected sources.</p>
+          <Button variant="outline" onClick={() => setAccessOpen(true)}>
+            Set up agent scope
+            <ArrowRight />
+          </Button>
+          <AgentAccessDialog target={accessOpen ? {} : null} onClose={() => setAccessOpen(false)} />
         </>
       ),
     },
@@ -204,7 +176,7 @@ function GettingStarted() {
       done: false,
       body: (
         <>
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-3">
             {buildPrompts.map((p) => (
               <PromptCard key={p.title} {...p} />
             ))}
@@ -220,45 +192,56 @@ function GettingStarted() {
     },
   ]
 
-  // Connecting comes first. Once it's done, the other steps unlock and open together.
-  const ready = steps[0].done
-  const [toggled, setToggled] = useState<Record<number, boolean>>({})
+  function Badge({ n, done }: { n: number; done: boolean }) {
+    return (
+      <span
+        className={cn(
+          'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs',
+          done && 'border-foreground bg-foreground text-background',
+        )}
+      >
+        {done ? <Check className="size-3.5" aria-label="Done" /> : n}
+      </span>
+    )
+  }
 
   return (
-    <section>
-      <h2 className={sectionTitle}>Action items</h2>
-      <ol>
-        {steps.map((step, i) => {
-          const locked = i > 0 && !step.done && !ready
-          const openByDefault = i === 0 ? !ready : ready
-          return (
-            <li key={step.title} className="border-b border-foreground/30">
-              <Collapsible open={!locked && (toggled[i] ?? openByDefault)} onOpenChange={(open) => setToggled((all) => ({ ...all, [i]: open }))}>
-                <CollapsibleTrigger
-                  disabled={locked}
-                  className="group flex w-full items-center gap-3 py-4 text-left text-base font-medium text-muted-foreground transition-colors enabled:hover:text-foreground disabled:opacity-50"
-                >
-                  <span
-                    className={cn(
-                      'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs',
-                      step.done && 'border-foreground bg-foreground text-background',
-                    )}
-                  >
-                    {step.done ? <Check className="size-3.5" aria-label="Done" /> : i + 1}
-                  </span>
-                  <span className="flex-1">{step.title}</span>
-                  {locked ? (
-                    <Lock className="size-4" aria-label="Locked" />
-                  ) : (
-                    <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
-                  )}
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pb-5 pl-9">{step.body}</CollapsibleContent>
-              </Collapsible>
-            </li>
-          )
-        })}
-      </ol>
+    <section className="grid gap-6">
+      <div className="rounded-lg border p-5">
+        <div className="mb-4 flex items-center gap-3 text-base font-medium">
+          <Badge n={1} done={connectDone} />
+          Connect your MCPs
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {recommended.map((c) => (
+            <div key={c.id} className="flex items-center gap-3 rounded-lg border p-4">
+              <ConnectorIcon id={c.id} />
+              <p className="min-w-0 flex-1 truncate font-medium">{c.name}</p>
+              {isConnected(c) ? (
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  <Check className="size-4" />
+                  Connected
+                </span>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => connect(c.id)}>Connect</Button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {steps.map((step, i) => (
+          <div key={step.title} className={cn('rounded-lg border p-5', !unlocked && 'opacity-50')}>
+            <div className="mb-4 flex items-center gap-3 text-base font-medium">
+              <Badge n={i + 2} done={step.done} />
+              <span className="flex-1">{step.title}</span>
+              {!unlocked && <Lock className="size-4" aria-label="Locked" />}
+            </div>
+            <div inert={!unlocked} className={cn(!unlocked && 'pointer-events-none select-none')}>{step.body}</div>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }

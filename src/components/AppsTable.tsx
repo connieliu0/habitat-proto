@@ -7,7 +7,6 @@ import { useStore } from '@/store/store'
 
 export function AppsTable({ apps, empty }: { apps: HabitatApp[]; empty?: string }) {
   const { members: [members] } = useStore()
-  const active = members.filter((m) => m.status === 'active')
 
   const columns: Column<HabitatApp>[] = [
     {
@@ -27,7 +26,7 @@ export function AppsTable({ apps, empty }: { apps: HabitatApp[]; empty?: string 
     { header: 'Admin approval', cell: (a) => <StatusBadge status={a.approval} /> },
     {
       header: 'Members',
-      cell: (a) => `${active.filter((m) => a.authorizations.some((x) => x.memberId === m.id)).length} of ${active.length}`,
+      cell: (a) => members.filter((m) => a.userIds.includes(m.id)).length,
     },
   ]
   return <DataTable columns={columns} rows={apps} empty={empty} />

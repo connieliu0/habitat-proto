@@ -10,7 +10,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     currentOrgId: useState(mock.orgs[0].id),
     connectors: useState(mock.connectors),
     apps: useState(apps),
-    agentIdentities: useState(mock.agentIdentities),
+    agentScopes: useState(mock.agentScopes),
     members: useState(mock.members),
   }
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>

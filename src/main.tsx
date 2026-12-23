@@ -4,6 +4,7 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 import App from './App.tsx'
+import './review-overlay'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

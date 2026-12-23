@@ -1,5 +1,5 @@
 import { Check, MoreHorizontal } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppIcon } from '@/components/AppIcon'
 import { ConnectorIcon } from '@/components/ConnectorIcon'
 import { DataTable, type Column } from '@/components/DataTable'
@@ -14,9 +14,8 @@ import { useStore } from '@/store/store'
 
 const tabs: { value: ConnectorKind | 'apps'; label: string }[] = [
   { value: 'mcp', label: 'MCP' },
-  { value: 'api', label: 'API' },
-  { value: 'crawl', label: 'Crawl' },
   { value: 'apps', label: 'App' },
+  { value: 'crawl', label: 'Crawl' },
 ]
 
 /** Every tab uses these columns, at the same widths. */
@@ -24,7 +23,7 @@ function columns<T>({ name, usage, action }: Record<'name' | 'usage' | 'action',
   return [
     { header: 'Name', className: 'w-3/5 whitespace-normal', cell: name },
     { header: 'Usage', className: 'w-1/5', cell: usage },
-    { header: 'Action', className: 'w-1/5 text-right', cell: action },
+    { header: 'Action', className: 'w-1/5', cell: action },
   ]
 }
 
@@ -42,11 +41,19 @@ function Name({ icon, title, detail }: { icon: React.ReactNode; title: React.Rea
 
 const none = <span className="text-muted-foreground">—</span>
 
+/** The same in every table. */
+const connectedLabel = (
+  <span className="flex items-center gap-1.5 text-muted-foreground">
+    <Check className="size-4" />
+    Connected
+  </span>
+)
+
 export function Connect() {
   const { connectors: [connectors, setConnectors], apps: [apps], members: [members] } = useStore()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const tab = tabs.find((t) => t.value === params.get('tab'))?.value ?? 'mcp'
-  const active = members.filter((m) => m.status === 'active')
 
   function setConnected(id: string, connected: boolean) {
     setConnectors((all) =>
@@ -55,15 +62,23 @@ export function Connect() {
   }
 
   const connectorColumns = columns<Connector>({
-    name: (c) => <Name icon={<ConnectorIcon id={c.id} />} title={c.name} detail={c.description} />,
-    usage: (c) => (connectorStatus(c) === 'connected' ? `${connectorUsage[c.id] ?? 0} calls this week` : none),
+    name: (c) => (
+      <Name
+        icon={<ConnectorIcon id={c.id} />}
+        title={c.crawl ? <Link to={`/connect/crawls/${c.id}`} className="underline-offset-4 hover:underline">{c.name}</Link> : c.name}
+        detail={c.description}
+      />
+    ),
+    usage: (c) =>
+      connectorStatus(c) !== 'connected'
+        ? none
+        : c.crawl?.pages !== undefined
+          ? `${c.crawl.pages.toLocaleString()} pages`
+          : `${connectorUsage[c.id] ?? 0} calls this week`,
     action: (c) =>
       connectorStatus(c) === 'connected' ? (
-        <div className="flex items-center justify-end gap-1">
-          <span className="flex items-center gap-1.5 text-muted-foreground">
-            <Check className="size-4" />
-            Connected
-          </span>
+        <div className="flex items-center gap-1">
+          {connectedLabel}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" aria-label={`Options for ${c.name}`}>
@@ -90,16 +105,17 @@ export function Connect() {
     ),
     usage: (a) =>
       a.approval === 'approved'
-        ? `${active.filter((m) => a.authorizations.some((x) => x.memberId === m.id)).length} of ${active.length} members`
+        ? `${members.filter((m) => a.userIds.includes(m.id)).length} members`
         : none,
     // Apps ask for data, so an admin reviews the request before connecting.
-    action: (a) => (
-      <Button asChild variant={a.approval === 'approved' ? 'ghost' : 'outline'} size="sm">
-        <Link to={`/connect/apps/${a.id}`}>
-          {a.approval === 'approved' ? <><Check />Connected</> : a.approval === 'pending' ? 'Review' : a.approval === 'rejected' ? 'Rejected' : 'Revoked'}
-        </Link>
-      </Button>
-    ),
+    action: (a) =>
+      a.approval === 'approved' ? (
+        connectedLabel
+      ) : a.approval === 'pending' ? (
+        <Button variant="outline" size="sm">Review</Button>
+      ) : (
+        <span className="text-muted-foreground">{a.approval === 'rejected' ? 'Rejected' : 'Revoked'}</span>
+      ),
   })
 
   return (
@@ -114,9 +130,13 @@ export function Connect() {
         {tabs.map((t) => (
           <TabsContent key={t.value} value={t.value}>
             {t.value === 'apps' ? (
-              <DataTable columns={appColumns} rows={apps} />
+              <DataTable columns={appColumns} rows={apps} onRowClick={(a) => navigate(`/connect/apps/${a.id}`)} />
             ) : (
-              <DataTable columns={connectorColumns} rows={connectors.filter((c) => c.kind === t.value)} />
+              <DataTable
+                columns={connectorColumns}
+                rows={connectors.filter((c) => c.kind === t.value)}
+                onRowClick={t.value === 'crawl' ? (c) => navigate(`/connect/crawls/${c.id}`) : undefined}
+              />
             )}
           </TabsContent>
         ))}
